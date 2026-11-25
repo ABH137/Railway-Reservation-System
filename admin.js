@@ -1,308 +1,214 @@
 
-const loginForm = document.getElementById('adminLoginForm');
-const loginSection = document.getElementById('adminLoginSection');
-const dashboard = document.getElementById('adminDashboard');
-const logoutBtn = document.getElementById('adminLogoutBtn');
+const express = require('express');
+const router = express.Router();
+const db = require('../config/db');
+const bcrypt = require('bcryptjs');
 
-async function apiRequest(url, options = {}) {
-    const response = await fetch(url, {
-        ...options,
-        headers: {
-            'Content-Type': 'application/json',
-            ...(options.headers || {})
-        }
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(data.message || 'Something went wrong');
+// ADMIN AUTHENTICATION
+function adminAuth(req, res, next) {
+    if (!req.session.admin) {
+        return res.status(401).json({ message: 'Admin login required' });
     }
-
-    return data;
+    next();
 }
 
 // ADMIN LOGIN
-loginForm.addEventListener('submit', async function(e) {
-    e.preventDefault();
+router.post('/login', (req, res) => {
+    const { email, password } = req.body;
 
-    try {
-        const data = await apiRequest('/api/admin/login', {
-            method: 'POST',
-            body: JSON.stringify({
-                email: document.getElementById('adminEmail').value,
-                password: document.getElementById('adminPassword').value
-            })
-        });
+    db.query(
+        'SELECT * FROM admins WHERE email = ?',
+        [email],
+        async (err, results) => {
+            if (err) return res.status(500).json({ message: 'Database error' });
 
-        loginSection.hidden = true;
-        dashboard.hidden = false;
-        logoutBtn.hidden = false;
-
-        document.getElementById('adminName').innerText = data.admin.admin_name;
-
-        await loadDashboard();
-        await loadTrains();
-
-    } catch (error) {
-        document.getElementById('adminLoginMessage').innerText = error.message;
-    }
-});
-
-// DASHBOARD COUNTS
-async function loadDashboard() {
-    try {
-        const data = await apiRequest('/api/admin/dashboard');
-
-        document.getElementById('totalTrains').innerText = data.totalTrains;
-        document.getElementById('totalBookings').innerText = data.totalBookings;
-        document.getElementById('totalUsers').innerText = data.totalUsers;
-
-    } catch (error) {
-        alert(error.message);
-    }
-}
-
-// CLEAR TRAIN FORM
-function clearTrainForm() {
-    document.getElementById('trainForm').reset();
-    document.getElementById('trainId').value = '';
-    document.getElementById('trainFormTitle').innerText = 'Add New Train';
-    document.getElementById('saveTrainBtn').innerText = 'Add Train';
-}
-
-document.getElementById('resetTrainBtn').addEventListener('click', clearTrainForm);
-
-// ADD OR UPDATE TRAIN
-document.getElementById('trainForm').addEventListener('submit', async function(e) {
-    e.preventDefault();
-
-    const id = document.getElementById('trainId').value;
-
-    const train = {
-        train_number: document.getElementById('trainNumber').value,
-        train_name: document.getElementById('trainName').value,
-        source: document.getElementById('trainSource').value,
-        destination: document.getElementById('trainDestination').value,
-        departure_time: document.getElementById('departureTime').value,
-        arrival_time: document.getElementById('arrivalTime').value,
-        fare: document.getElementById('trainFare').value,
-        total_seats: document.getElementById('totalSeats').value
-    };
-
-    try {
-        const data = await apiRequest(
-            id ? `/api/admin/trains/${id}` : '/api/admin/trains',
-            {
-                method: id ? 'PUT' : 'POST',
-                body: JSON.stringify(train)
+            if (results.length === 0) {
+                return res.status(401).json({ message: 'Invalid email or password' });
             }
-        );
 
-        document.getElementById('trainMessage').innerText = data.message;
+            try {
+                const admin = results[0];
+                const match = await bcrypt.compare(password, admin.password);
 
-        clearTrainForm();
-        await loadTrains();
-        await loadDashboard();
+                if (!match) {
+                    return res.status(401).json({ message: 'Invalid email or password' });
+                }
 
-    } catch (error) {
-        document.getElementById('trainMessage').innerText = error.message;
-    }
-});
+                req.session.admin = {
+                    admin_id: admin.admin_id,
+                    admin_name: admin.admin_name,
+                    email: admin.email
+                };
 
-// LOAD TRAINS
-async function loadTrains() {
-    const container = document.getElementById('adminTrains');
-    container.innerHTML = 'Loading trains...';
-
-    try {
-        const trains = await apiRequest('/api/admin/trains');
-
-        if (trains.length === 0) {
-            container.innerHTML = '<p>No trains found.</p>';
-            return;
+                res.json({
+                    message: 'Admin login successful',
+                    admin: req.session.admin
+                });
+            } catch (error) {
+                res.status(500).json({ message: 'Login error' });
+            }
         }
-
-        container.innerHTML = trains.map(train => `
-            <div class="booking-card">
-                <h3>${train.train_name}</h3>
-                <p>Train Number: ${train.train_number}</p>
-                <p>Route: ${train.source} to ${train.destination}</p>
-                <p>Departure: ${train.departure_time}</p>
-                <p>Arrival: ${train.arrival_time}</p>
-                <p>Fare: ₹${train.fare}</p>
-                <p>Total Seats: ${train.total_seats}</p>
-                <button type="button" data-edit="${train.train_id}">Edit</button>
-                <button type="button" data-delete="${train.train_id}">Delete</button>
-            </div>
-        `).join('');
-
-        container.querySelectorAll('[data-edit]').forEach(button => {
-            button.addEventListener('click', () => {
-                const train = trains.find(t => t.train_id == button.dataset.edit);
-                editTrain(train);
-            });
-        });
-
-        container.querySelectorAll('[data-delete]').forEach(button => {
-            button.addEventListener('click', () => deleteTrain(button.dataset.delete));
-        });
-
-    } catch (error) {
-        container.innerText = error.message;
-    }
-}
-
-// EDIT TRAIN
-function editTrain(train) {
-    document.getElementById('trainId').value = train.train_id;
-    document.getElementById('trainNumber').value = train.train_number;
-    document.getElementById('trainName').value = train.train_name;
-    document.getElementById('trainSource').value = train.source;
-    document.getElementById('trainDestination').value = train.destination;
-    document.getElementById('departureTime').value = String(train.departure_time).slice(0, 5);
-    document.getElementById('arrivalTime').value = String(train.arrival_time).slice(0, 5);
-    document.getElementById('trainFare').value = train.fare;
-    document.getElementById('totalSeats').value = train.total_seats;
-
-    document.getElementById('trainFormTitle').innerText = 'Update Train';
-    document.getElementById('saveTrainBtn').innerText = 'Update Train';
-
-    document.getElementById('trainFormTitle').scrollIntoView({ behavior: 'smooth' });
-}
-
-// DELETE TRAIN
-async function deleteTrain(id) {
-    if (!confirm('Are you sure you want to delete this train?')) return;
-
-    try {
-        const data = await apiRequest(`/api/admin/trains/${id}`, {
-            method: 'DELETE'
-        });
-
-        alert(data.message);
-        await loadTrains();
-        await loadDashboard();
-
-    } catch (error) {
-        alert(error.message);
-    }
-}
-
-document.getElementById('loadTrainsBtn').addEventListener('click', loadTrains);
-
-// LOAD BOOKINGS
-async function loadBookings() {
-    const container = document.getElementById('adminBookings');
-    container.innerHTML = 'Loading bookings...';
-
-    try {
-        const bookings = await apiRequest('/api/admin/bookings');
-
-        if (bookings.length === 0) {
-            container.innerHTML = '<p>No bookings found.</p>';
-            return;
-        }
-
-        container.innerHTML = bookings.map(b => {
-            const cancelled = String(b.booking_status).toUpperCase() === 'CANCELLED';
-
-            return `
-                <div class="booking-card">
-                    <h3>${b.train_name || 'Train unavailable'}</h3>
-                    <p>PNR: ${b.pnr}</p>
-                    <p>Passenger: ${b.passenger_name}</p>
-                    <p>Train Number: ${b.train_number || '-'}</p>
-                    <p>Journey Date: ${b.journey_date}</p>
-                    <p>Status: <strong>${b.booking_status}</strong></p>
-
-                    ${
-                        cancelled
-                        ? '<p>Booking already cancelled.</p>'
-                        : `<button type="button" data-cancel="${b.booking_id}">
-                               Cancel Booking
-                           </button>`
-                    }
-                </div>
-            `;
-        }).join('');
-
-        container.querySelectorAll('[data-cancel]').forEach(button => {
-            button.addEventListener('click', () => {
-                cancelBooking(button.dataset.cancel);
-            });
-        });
-
-    } catch (error) {
-        container.innerText = error.message;
-    }
-}
-
-// CANCEL BOOKING
-async function cancelBooking(id) {
-    if (!confirm('Are you sure you want to cancel this booking?')) {
-        return;
-    }
-
-    try {
-        const data = await apiRequest(`/api/admin/bookings/${id}/cancel`, {
-            method: 'PUT'
-        });
-
-        alert(data.message);
-
-        await loadBookings();
-        await loadDashboard();
-
-    } catch (error) {
-        alert(error.message);
-    }
-}
-
-document.getElementById('loadBookingsBtn').addEventListener('click', loadBookings);
-
-// LOAD USERS
-document.getElementById('loadUsersBtn').addEventListener('click', async function() {
-    const container = document.getElementById('adminUsers');
-    container.innerHTML = 'Loading users...';
-
-    try {
-        const users = await apiRequest('/api/admin/users');
-
-        if (users.length === 0) {
-            container.innerHTML = '<p>No users found.</p>';
-            return;
-        }
-
-        container.innerHTML = users.map(user => `
-            <div class="booking-card">
-                <h3>${user.full_name}</h3>
-                <p>Email: ${user.email}</p>
-                <p>User ID: ${user.user_id}</p>
-                <p>Joined: ${user.created_at}</p>
-            </div>
-        `).join('');
-
-    } catch (error) {
-        container.innerText = error.message;
-    }
+    );
 });
 
 // ADMIN LOGOUT
-logoutBtn.addEventListener('click', async function() {
+router.post('/logout', adminAuth, (req, res) => {
+    req.session.admin = null;
+    res.json({ message: 'Admin logged out successfully' });
+});
+
+// DASHBOARD COUNTS
+router.get('/dashboard', adminAuth, async (req, res) => {
     try {
-        const data = await apiRequest('/api/admin/logout', {
-            method: 'POST'
+        const [trains] = await db.promise().query(
+            'SELECT COUNT(*) AS total FROM trains'
+        );
+        const [bookings] = await db.promise().query(
+            'SELECT COUNT(*) AS total FROM bookings'
+        );
+        const [users] = await db.promise().query(
+            'SELECT COUNT(*) AS total FROM users'
+        );
+
+        res.json({
+            totalTrains: trains[0].total,
+            totalBookings: bookings[0].total,
+            totalUsers: users[0].total
         });
-
-        alert(data.message);
-
-        dashboard.hidden = true;
-        loginSection.hidden = false;
-        logoutBtn.hidden = true;
-        loginForm.reset();
-
     } catch (error) {
-        alert(error.message);
+        res.status(500).json({ message: 'Dashboard data error' });
     }
 });
+
+// VIEW ALL TRAINS
+router.get('/trains', adminAuth, (req, res) => {
+    db.query(
+        'SELECT * FROM trains ORDER BY train_id DESC',
+        (err, results) => {
+            if (err) return res.status(500).json({ message: 'Could not fetch trains' });
+            res.json(results);
+        }
+    );
+});
+
+// ADD TRAIN
+router.post('/trains', adminAuth, (req, res) => {
+    const {
+        train_number, train_name, source, destination,
+        departure_time, arrival_time, fare, total_seats
+    } = req.body;
+
+    const sql = `INSERT INTO trains
+        (train_number, train_name, source, destination,
+         departure_time, arrival_time, fare, total_seats)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
+
+    db.query(sql, [
+        train_number, train_name, source, destination,
+        departure_time, arrival_time, fare, total_seats
+    ], (err) => {
+        if (err) {
+            return res.status(400).json({
+                message: 'Train could not be added. Check train number.'
+            });
+        }
+
+        res.status(201).json({ message: 'Train added successfully' });
+    });
+});
+
+// UPDATE TRAIN
+router.put('/trains/:id', adminAuth, (req, res) => {
+    const {
+        train_number, train_name, source, destination,
+        departure_time, arrival_time, fare, total_seats
+    } = req.body;
+
+    const sql = `UPDATE trains SET
+        train_number = ?, train_name = ?, source = ?, destination = ?,
+        departure_time = ?, arrival_time = ?, fare = ?, total_seats = ?
+        WHERE train_id = ?`;
+
+    db.query(sql, [
+        train_number, train_name, source, destination,
+        departure_time, arrival_time, fare, total_seats,
+        req.params.id
+    ], (err, result) => {
+        if (err) return res.status(400).json({ message: 'Train update failed' });
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Train not found' });
+        }
+
+        res.json({ message: 'Train updated successfully' });
+    });
+});
+
+// DELETE TRAIN
+router.delete('/trains/:id', adminAuth, (req, res) => {
+    db.query(
+        'DELETE FROM trains WHERE train_id = ?',
+        [req.params.id],
+        (err, result) => {
+            if (err) {
+                return res.status(400).json({
+                    message: 'Cannot delete this train. It may have existing bookings.'
+                });
+            }
+
+            if (result.affectedRows === 0) {
+                return res.status(404).json({ message: 'Train not found' });
+            }
+
+            res.json({ message: 'Train deleted successfully' });
+        }
+    );
+});
+
+// VIEW ALL BOOKINGS
+router.get('/bookings', adminAuth, (req, res) => {
+    const sql = `SELECT b.*, t.train_name, t.train_number
+                 FROM bookings b
+                 LEFT JOIN trains t ON b.train_id = t.train_id
+                 ORDER BY b.booking_id DESC`;
+
+    db.query(sql, (err, results) => {
+        if (err) return res.status(500).json({ message: 'Could not fetch bookings' });
+        res.json(results);
+    });
+});
+
+// CANCEL BOOKING
+router.put('/bookings/:id/cancel', adminAuth, (req, res) => {
+    const sql = `UPDATE bookings
+                 SET booking_status = 'CANCELLED'
+                 WHERE booking_id = ?
+                 AND booking_status != 'CANCELLED'`;
+
+    db.query(sql, [req.params.id], (err, result) => {
+        if (err) {
+            return res.status(500).json({ message: 'Booking cancellation failed' });
+        }
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                message: 'Booking not found or already cancelled'
+            });
+        }
+
+        res.json({ message: 'Booking cancelled successfully' });
+    });
+});
+
+// VIEW ALL USERS
+router.get('/users', adminAuth, (req, res) => {
+    db.query(
+        'SELECT user_id, full_name, email, created_at FROM users ORDER BY user_id DESC',
+        (err, results) => {
+            if (err) return res.status(500).json({ message: 'Could not fetch users' });
+            res.json(results);
+        }
+    );
+});
+
+module.exports = router;
