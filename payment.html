@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Payment - Railway Reservation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>🚆 Railway Reservation System</h1>
+    <p>Secure Demo Payment</p>
+</header>
+<nav>
+    <a href="index.html">Home</a>
+    <a href="search.html">Search Trains</a>
+    <a href="pnr.html">PNR Status</a>
+    <a href="mybookings.html">My Bookings</a>
+</nav>
+<main>
+    <section class="booking-box payment-box">
+        <h2>Complete Your Payment</h2>
+        <p class="demo-notice">DEMO MODE: No real money will be deducted. Do not enter any real card details, UPI PIN or banking password.</p>
+        <div id="paymentSummary"><p>Loading payment details...</p></div>
+        <form id="paymentForm">
+            <h3>Select Payment Method</h3>
+            <label class="payment-method"><input type="radio" name="paymentMethod" value="UPI" checked> UPI (Demo)</label>
+            <label class="payment-method"><input type="radio" name="paymentMethod" value="CARD"> Debit / Credit Card (Demo)</label>
+            <label class="payment-method"><input type="radio" name="paymentMethod" value="NET_BANKING"> Net Banking (Demo)</label>
+            <button type="submit" id="payNowBtn">Pay Now (Simulate Success)</button>
+            <button type="button" id="failPaymentBtn" class="secondary-payment-btn">Simulate Payment Failure</button>
+        </form>
+        <div id="paymentResult" aria-live="polite"></div>
+    </section>
+</main>
+<footer><p>Developed by Abhinav &amp; Vibhor | MCA Project</p><p>© 2026 Railway Reservation System</p></footer>
+<script src="payment.js"></script>
+</body>
+</html>

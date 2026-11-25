@@ -1,0 +1,430 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RailWay - Smart Train Booking</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="modern-home">
+
+<header class="modern-header">
+    <a href="index.html" class="brand-logo">
+        <span class="brand-icon">🚆</span>
+        <span>Rail<span>Way</span></span>
+    </a>
+
+    <nav class="modern-nav">
+        <a href="index.html" class="active">Home</a>
+        <a href="search.html">Trains</a>
+        <a href="pnr.html">PNR Status</a>
+        <a href="mybookings.html">My Bookings</a>
+        <a href="admin.html">Admin</a>
+    </nav>
+
+    <a href="login.html" class="header-login">Login / Register</a>
+</header>
+
+<main>
+
+    <!-- HERO SECTION -->
+    <section class="modern-hero">
+
+        <div class="hero-left">
+            <div class="hero-label">
+                <span>✦</span> SMARTER WAY TO TRAVEL
+            </div>
+
+            <h1>
+                Your Journey.<br>
+                Your <span>Freedom.</span>
+            </h1>
+
+            <p>
+                Discover destinations, explore train routes and
+                book your next journey with a simple and convenient
+                railway reservation experience.
+            </p>
+
+            <div class="hero-actions">
+                <a href="search.html" class="hero-primary-btn">
+                    Explore Trains <span>→</span>
+                </a>
+
+                <a href="pnr.html" class="hero-secondary-btn">
+                    Check PNR
+                </a>
+            </div>
+
+            <div class="hero-trust">
+                <div>
+                    <strong>Easy</strong>
+                    <span>Train Search</span>
+                </div>
+                <div>
+                    <strong>Quick</strong>
+                    <span>Reservations</span>
+                </div>
+                <div>
+                    <strong>Simple</strong>
+                    <span>PNR Tracking</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-right">
+            <div class="hero-image-card">
+                <div class="image-top-label">EXPLORE INDIA</div>
+                <div class="train-illustration">
+    🚆
+    <div class="illustration-caption">
+        <span>YOUR NEXT ADVENTURE</span>
+        <strong>Starts Here.</strong>
+    </div>
+</div>
+                <div class="image-bottom-label">
+                    <span>YOUR NEXT ADVENTURE</span>
+                    <strong>Starts Here.</strong>
+                </div>
+            </div>
+
+            <div class="floating-card">
+                <span>🎫</span>
+                <div>
+                    <strong>Easy Booking</strong>
+                    <small>Your journey, simplified</small>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- QUICK BOOKING PANEL -->
+<section class="quick-booking">
+
+    <div class="quick-booking-heading">
+        <div>
+            <span class="small-label">PLAN YOUR TRIP</span>
+            <h2>Where would you like to go?</h2>
+        </div>
+        <span class="booking-icon">🚆</span>
+    </div>
+
+    <form id="homeSearchForm" class="quick-booking-content">
+
+        <div class="quick-field">
+            <span>🚉</span>
+            <div>
+                <label for="homeSource">From</label>
+                <select id="homeSource" required>
+                    <option value="">Select Source</option>
+                    <option value="Mumbai">Mumbai</option>
+                    <option value="Howrah">Howrah</option>
+                    <option value="New Delhi">New Delhi</option>
+                    <option value="Ahmedabad">Ahmedabad</option>
+                    <option value="Jaipur">Jaipur</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="quick-field">
+            <span>📍</span>
+            <div>
+                <label for="homeDestination">To</label>
+                <select id="homeDestination" required>
+                    <option value="">Select Destination</option>
+                    <option value="New Delhi">New Delhi</option>
+                    <option value="Bhopal">Bhopal</option>
+                    <option value="Mumbai">Mumbai</option>
+                    <option value="Delhi">Delhi</option>
+                    <option value="Ahmedabad">Ahmedabad</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="quick-field">
+            <span>📅</span>
+            <div>
+                <label for="homeJourneyDate">Journey Date</label>
+                <input type="date" id="homeJourneyDate" required>
+            </div>
+        </div>
+
+        <button type="submit" class="quick-search-btn">
+            Search Trains →
+        </button>
+
+    </form>
+</section>
+
+    <!-- SERVICES -->
+    <section class="modern-services">
+        <div class="section-heading">
+            <span class="small-label">OUR SERVICES</span>
+            <h2>Everything for your journey</h2>
+            <p>All your railway booking needs, in one place.</p>
+        </div>
+
+        <div class="modern-service-grid">
+
+            <a href="search.html" class="modern-service-card">
+                <div class="modern-service-icon blue-icon">🚆</div>
+                <h3>Search Trains</h3>
+                <p>Find trains between your preferred stations.</p>
+                <span>Explore trains →</span>
+            </a>
+
+            <a href="search.html" class="modern-service-card">
+                <div class="modern-service-icon orange-icon">🎫</div>
+                <h3>Book Tickets</h3>
+                <p>Reserve your seat through a simple process.</p>
+                <span>Book a ticket →</span>
+            </a>
+
+            <a href="pnr.html" class="modern-service-card">
+                <div class="modern-service-icon purple-icon">🔍</div>
+                <h3>PNR Status</h3>
+                <p>Check your reservation details using PNR.</p>
+                <span>Check status →</span>
+            </a>
+
+            <a href="mybookings.html" class="modern-service-card">
+                <div class="modern-service-icon green-icon">📋</div>
+                <h3>My Bookings</h3>
+                <p>Access and manage your booked tickets.</p>
+                <span>View bookings →</span>
+            </a>
+
+        </div>
+    </section>
+
+    
+<!-- POPULAR ROUTES -->
+<section class="modern-destinations">
+
+    <div class="section-heading">
+        <span class="small-label">EXPLORE INDIA</span>
+        <h2>Popular Train Routes</h2>
+        <p>Discover popular journeys across India.</p>
+    </div>
+
+    <div class="route-grid">
+
+        <!-- ROUTE 1 -->
+        <div class="route-card">
+            <div class="route-card-top">
+                <span class="route-tag">POPULAR</span>
+                <span class="route-icon">🚆</span>
+            </div>
+
+            <div class="route-stations">
+                <div>
+                    <strong>Mumbai</strong>
+                    <small>Departure</small>
+                </div>
+                <span class="route-arrow">→</span>
+                <div>
+                    <strong>New Delhi</strong>
+                    <small>Destination</small>
+                </div>
+            </div>
+
+            <div class="route-line"></div>
+
+            <h3>Mumbai Rajdhani</h3>
+            <p>Train No. 12951</p>
+
+            <div class="route-details">
+                <div>
+                    <small>Departure</small>
+                    <strong>16:35</strong>
+                </div>
+                <div>
+                    <small>Arrival</small>
+                    <strong>08:35</strong>
+                </div>
+                <div>
+                    <small>Fare</small>
+                    <strong>₹2500</strong>
+                </div>
+            </div>
+
+            <a href="search.html" class="route-btn">Explore Train →</a>
+        </div>
+
+        <!-- ROUTE 2 -->
+        <div class="route-card featured-route">
+            <div class="route-card-top">
+                <span class="route-tag">EXPLORE MORE</span>
+                <span class="route-icon">🚄</span>
+            </div>
+
+            <div class="route-stations">
+                <div>
+                    <strong>Jaipur</strong>
+                    <small>Departure</small>
+                </div>
+                <span class="route-arrow">→</span>
+                <div>
+                    <strong>Delhi</strong>
+                    <small>Destination</small>
+                </div>
+            </div>
+
+            <div class="route-line"></div>
+
+            <h3>Demo Express</h3>
+            <p>Train No. 19001</p>
+
+            <div class="route-details">
+                <div>
+                    <small>Departure</small>
+                    <strong>08:00</strong>
+                </div>
+                <div>
+                    <small>Arrival</small>
+                    <strong>14:00</strong>
+                </div>
+                <div>
+                    <small>Fare</small>
+                    <strong>₹500</strong>
+                </div>
+            </div>
+
+            <a href="search.html" class="route-btn">Explore Train →</a>
+        </div>
+
+        <!-- ROUTE 3 -->
+        <div class="route-card">
+            <div class="route-card-top">
+                <span class="route-tag">POPULAR</span>
+                <span class="route-icon">🚆</span>
+            </div>
+
+            <div class="route-stations">
+                <div>
+                    <strong>New Delhi</strong>
+                    <small>Departure</small>
+                </div>
+                <span class="route-arrow">→</span>
+                <div>
+                    <strong>Bhopal</strong>
+                    <small>Destination</small>
+                </div>
+            </div>
+
+            <div class="route-line"></div>
+
+            <h3>Shatabdi Express</h3>
+            <p>Train No. 12002</p>
+
+            <div class="route-details">
+                <div>
+                    <small>Departure</small>
+                    <strong>06:00</strong>
+                </div>
+                <div>
+                    <small>Arrival</small>
+                    <strong>14:00</strong>
+                </div>
+                <div>
+                    <small>Fare</small>
+                    <strong>₹1500</strong>
+                </div>
+            </div>
+
+            <a href="search.html" class="route-btn">Explore Train →</a>
+        </div>
+
+    </div>
+</section>
+
+    <!-- WHY CHOOSE US -->
+    <section class="modern-why">
+        <div class="why-content">
+            <span class="small-label">WHY RAILWAY?</span>
+            <h2>Travel planning made simple.</h2>
+            <p>
+                Our Railway Reservation System brings train search,
+                ticket reservations, booking management and PNR
+                checking together in one convenient platform.
+            </p>
+
+            <div class="why-points">
+                <div>✓ Simple train search and booking</div>
+                <div>✓ Easy reservation management</div>
+                <div>✓ Convenient PNR status checking</div>
+                <div>✓ Dedicated administration dashboard</div>
+            </div>
+
+            <a href="search.html" class="hero-primary-btn">
+                Start Your Journey →
+            </a>
+        </div>
+
+        <div class="why-visual">
+            <div class="why-visual-icon">🚆</div>
+            <h3>Make Every Journey Count</h3>
+            <p>One platform. Multiple possibilities.</p>
+        </div>
+    </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="modern-footer">
+    <div class="footer-top">
+        <div>
+            <h2>🚆 Rail<span>Way</span></h2>
+            <p>Your Journey, Our Responsibility.</p>
+        </div>
+
+        <div>
+            <h3>Quick Links</h3>
+            <a href="index.html">Home</a>
+            <a href="search.html">Search Trains</a>
+            <a href="pnr.html">PNR Status</a>
+        </div>
+
+        <div>
+            <h3>Account</h3>
+            <a href="login.html">Login / Register</a>
+            <a href="mybookings.html">My Bookings</a>
+            <a href="admin.html">Admin Panel</a>
+        </div>
+    </div>
+
+    <div class="footer-bottom">
+        <p>Developed by Abhinav & Vibhor | MCA Project</p>
+        <p>© 2026 RailWay. All Rights Reserved.</p>
+    </div>
+</footer>
+<script>
+const journeyDate = document.getElementById("homeJourneyDate");
+
+const today = new Date();
+const localToday = new Date(
+    today.getTime() - today.getTimezoneOffset() * 60000
+).toISOString().split("T")[0];
+
+journeyDate.min = localToday;
+
+document.getElementById("homeSearchForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const source = document.getElementById("homeSource").value;
+    const destination = document.getElementById("homeDestination").value;
+    const date = journeyDate.value;
+
+    if (source === destination) {
+        alert("Source and destination cannot be same!");
+        return;
+    }
+
+    window.location.href =
+        `search.html?source=${encodeURIComponent(source)}&destination=${encodeURIComponent(destination)}&date=${encodeURIComponent(date)}`;
+});
+</script>
+</body>
+</html>

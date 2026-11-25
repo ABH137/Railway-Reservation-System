@@ -1,0 +1,219 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Railway Reservation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="admin-header">
+    <h1>🚆 Railway Reservation System</h1>
+    <p>Administrator Control Panel</p>
+</header>
+
+<nav>
+    <a href="index.html">Home</a>
+    <a href="admin.html">Admin Dashboard</a>
+    <button type="button" id="adminLogoutBtn" hidden>Logout</button>
+</nav>
+
+<main class="admin-main">
+
+    <!-- ADMIN LOGIN -->
+    <section class="admin-login-section" id="adminLoginSection">
+        <div class="admin-login-icon">🔐</div>
+        <h2>Admin Login</h2>
+        <p class="admin-subtitle">Login to manage railway reservations</p>
+
+        <form id="adminLoginForm">
+            <label>Email Address</label>
+            <input type="email" id="adminEmail"
+                   placeholder="Enter admin email" required>
+
+            <label>Password</label>
+            <input type="password" id="adminPassword"
+                   placeholder="Enter password" required>
+
+            <button type="submit" class="admin-primary-btn">
+                Login as Admin →
+            </button>
+        </form>
+
+        <div id="adminLoginMessage"></div>
+    </section>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="adminDashboard" hidden>
+
+        <section class="admin-welcome">
+            <div>
+                <p class="admin-welcome-tag">ADMINISTRATION</p>
+                <h2>Welcome, <span id="adminName"></span>!</h2>
+                <p>Manage your railway reservation system from one place.</p>
+            </div>
+            <div class="admin-welcome-icon">👨‍💼</div>
+        </section>
+
+        <!-- DASHBOARD STATISTICS -->
+        <section class="admin-stats-section">
+            <h2>Dashboard Overview</h2>
+
+            <div class="admin-stats-grid">
+
+                <div class="admin-stat-card trains-stat">
+                    <div class="admin-stat-icon">🚆</div>
+                    <h3>Total Trains</h3>
+                    <p id="totalTrains">0</p>
+                </div>
+
+                <div class="admin-stat-card bookings-stat">
+                    <div class="admin-stat-icon">🎫</div>
+                    <h3>Total Bookings</h3>
+                    <p id="totalBookings">0</p>
+                </div>
+
+                <div class="admin-stat-card users-stat">
+                    <div class="admin-stat-icon">👥</div>
+                    <h3>Total Users</h3>
+                    <p id="totalUsers">0</p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ADD / EDIT TRAIN -->
+        <section class="admin-form-section">
+            <div class="admin-section-heading">
+                <h2 id="trainFormTitle">➕ Add New Train</h2>
+                <p>Add a new train or update existing train details.</p>
+            </div>
+
+            <form id="trainForm" class="admin-train-form">
+
+                <input type="hidden" id="trainId">
+
+                <div class="admin-form-grid">
+
+                    <div>
+                        <label>Train Number</label>
+                        <input type="text" id="trainNumber"
+                               placeholder="Example: 12951" required>
+                    </div>
+
+                    <div>
+                        <label>Train Name</label>
+                        <input type="text" id="trainName"
+                               placeholder="Enter train name" required>
+                    </div>
+
+                    <div>
+                        <label>Source</label>
+                        <input type="text" id="trainSource"
+                               placeholder="Starting station" required>
+                    </div>
+
+                    <div>
+                        <label>Destination</label>
+                        <input type="text" id="trainDestination"
+                               placeholder="Destination station" required>
+                    </div>
+
+                    <div>
+                        <label>Departure Time</label>
+                        <input type="time" id="departureTime" required>
+                    </div>
+
+                    <div>
+                        <label>Arrival Time</label>
+                        <input type="time" id="arrivalTime" required>
+                    </div>
+
+                    <div>
+                        <label>Fare (₹)</label>
+                        <input type="number" id="trainFare"
+                               min="0" step="0.01"
+                               placeholder="Enter fare" required>
+                    </div>
+
+                    <div>
+                        <label>Total Seats</label>
+                        <input type="number" id="totalSeats"
+                               min="1" placeholder="Enter seats" required>
+                    </div>
+
+                </div>
+
+                <div class="admin-form-buttons">
+                    <button type="submit" id="saveTrainBtn">
+                        Add Train
+                    </button>
+
+                    <button type="button" id="resetTrainBtn">
+                        Clear Form
+                    </button>
+                </div>
+
+            </form>
+
+            <div id="trainMessage"></div>
+        </section>
+
+        <!-- MANAGE TRAINS -->
+        <section class="admin-data-section">
+            <div class="admin-section-heading">
+                <h2>🚆 Manage Trains</h2>
+                <p>View, edit and delete available trains.</p>
+            </div>
+
+            <button type="button" id="loadTrainsBtn">
+                ↻ Refresh Trains
+            </button>
+
+            <div id="adminTrains" class="admin-data-content"></div>
+        </section>
+
+        <!-- ALL BOOKINGS -->
+        <section class="admin-data-section">
+            <div class="admin-section-heading">
+                <h2>🎫 All Bookings</h2>
+                <p>View passenger reservations and manage cancellations.</p>
+            </div>
+
+            <button type="button" id="loadBookingsBtn">
+                View All Bookings
+            </button>
+
+            <div id="adminBookings" class="admin-data-content"></div>
+        </section>
+
+        <!-- REGISTERED USERS -->
+        <section class="admin-data-section">
+            <div class="admin-section-heading">
+                <h2>👥 Registered Users</h2>
+                <p>View users registered on the railway reservation platform.</p>
+            </div>
+
+            <button type="button" id="loadUsersBtn">
+                View All Users
+            </button>
+
+            <div id="adminUsers" class="admin-data-content"></div>
+        </section>
+
+    </div>
+</main>
+
+<footer class="home-footer">
+    <h3>🚆 Railway Reservation System</h3>
+    <p>Admin Control Panel</p>
+    <p>Developed by Abhinav & Vibhor | MCA Project</p>
+    <p>© 2026 Railway Reservation System</p>
+</footer>
+
+<script src="admin.js"></script>
+
+</body>
+</html>
