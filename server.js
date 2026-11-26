@@ -4,7 +4,7 @@ const cors = require('cors');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
-const db = require('./config/db');
+const db = require('./db');
 const adminRoutes = require('./routes/admin');
 require('dotenv').config();
 
