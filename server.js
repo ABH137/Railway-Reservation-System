@@ -1,3 +1,6 @@
+
+require('dotenv').config();
+
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -6,7 +9,6 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const db = require('./config/db');
 const adminRoutes = require('./routes/admin');
-require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -15,9 +17,12 @@ app.set('trust proxy', 1);
 
 const promiseDB = db.promise();
 
-// MIDDLEWARE
+// ------------------------------------
+// 1. MIDDLEWARE
+// ------------------------------------
+
 app.use(cors({
-    origin: true,
+    origin: 'https://railway-reservationsystem.netlify.app',
     credentials: true
 }));
 
@@ -44,6 +49,7 @@ app.use(session({
         maxAge: 24 * 60 * 60 * 1000
     }
 }));
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ADMIN ROUTES
@@ -51,7 +57,46 @@ app.use('/api/admin', adminRoutes);
 
 
 // ------------------------------------
-// 1. SEARCH TRAINS WITH QUOTA SEATS
+// 2. HELPER FUNCTIONS
+// ------------------------------------
+
+const quotaMultipliers = {
+    GENERAL: 1,
+    TATKAL: 1.30,
+    PREMIUM_TATKAL: 1.50
+};
+
+const paymentMethods = ['UPI', 'CARD', 'NET_BANKING'];
+
+function generatePnr() {
+    return 'PNR' + crypto.randomBytes(6).toString('hex').toUpperCase();
+}
+
+function generateDemoTransactionId() {
+    return 'DEMO' + crypto.randomBytes(7).toString('hex').toUpperCase();
+}
+
+function validJourneyDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+    }
+
+    const parsed = new Date(value + 'T00:00:00');
+
+    if (Number.isNaN(parsed.getTime())) {
+        return false;
+    }
+
+    const [year, month, day] = value.split('-').map(Number);
+
+    return parsed.getFullYear() === year &&
+        parsed.getMonth() + 1 === month &&
+        parsed.getDate() === day;
+}
+
+
+// ------------------------------------
+// 3. SEARCH TRAINS WITH QUOTA SEATS
 // ------------------------------------
 
 app.get('/api/trains', async (req, res) => {
@@ -118,55 +163,22 @@ app.get('/api/trains', async (req, res) => {
         res.json(trains);
 
     } catch (error) {
-    console.error('TRAIN SEARCH FULL ERROR:', error);
+        console.error('TRAIN SEARCH FULL ERROR:', error);
 
-    res.status(500).json({
-        message: 'Error searching trains',
-        error: error.message,
-        code: error.code,
-        sqlMessage: error.sqlMessage
-    });
-}
+        res.status(500).json({
+            message: 'Error searching trains',
+            error: error.message,
+            code: error.code,
+            sqlMessage: error.sqlMessage
+        });
+    }
 });
 
 
 // ------------------------------------
-// 2. DEMO PAYMENT FLOW
+// 4. CREATE PAYMENT
 // ------------------------------------
 
-const quotaMultipliers = {
-    GENERAL: 1,
-    TATKAL: 1.30,
-    PREMIUM_TATKAL: 1.50
-};
-
-const paymentMethods = ['UPI', 'CARD', 'NET_BANKING'];
-
-function generatePnr() app.use(session{
-    return 'PNR' + crypto.randomBytes(6).toString('hex').toUpperCase();
-}
-
-function generateDemoTransactionId() {
-    return 'DEMO' + crypto.randomBytes(7).toString('hex').toUpperCase();
-}
-
-function validJourneyDate(value) {
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        return false;
-    }
-
-    const parsed = new Date(value + 'T00:00:00');
-    if (Number.isNaN(parsed.getTime())) return false;
-
-    const [year, month, day] = value.split('-').map(Number);
-
-    return parsed.getFullYear() === year &&
-        parsed.getMonth() + 1 === month &&
-        parsed.getDate() === day;
-}
-
-
-// CREATE PAYMENT
 app.post('/api/payments/create', async (req, res) => {
     if (!req.session.user) {
         return res.status(401).json({
@@ -268,6 +280,7 @@ app.post('/api/payments/create', async (req, res) => {
 
     } catch (error) {
         console.error('Create Payment Error:', error.message);
+
         res.status(500).json({
             message: 'Unable to start demo payment'
         });
@@ -275,7 +288,10 @@ app.post('/api/payments/create', async (req, res) => {
 });
 
 
-// FETCH PAYMENT DETAILS
+// ------------------------------------
+// 5. FETCH PAYMENT DETAILS
+// ------------------------------------
+
 app.get('/api/payments/:paymentRef', async (req, res) => {
     if (!req.session.user) {
         return res.status(401).json({
@@ -306,6 +322,7 @@ app.get('/api/payments/:paymentRef', async (req, res) => {
 
     } catch (error) {
         console.error('Fetch Payment Error:', error.message);
+
         res.status(500).json({
             message: 'Unable to load payment details'
         });
@@ -313,7 +330,10 @@ app.get('/api/payments/:paymentRef', async (req, res) => {
 });
 
 
-// COMPLETE DEMO PAYMENT
+// ------------------------------------
+// 6. COMPLETE DEMO PAYMENT
+// ------------------------------------
+
 app.post('/api/payments/:paymentRef/complete', async (req, res) => {
     if (!req.session.user) {
         return res.status(401).json({
@@ -347,6 +367,7 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
 
         if (paymentRows.length === 0) {
             await connection.rollback();
+
             return res.status(404).json({
                 message: 'Payment request not found'
             });
@@ -356,6 +377,7 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
 
         if (payment.payment_status !== 'PENDING') {
             await connection.rollback();
+
             return res.status(409).json({
                 message: 'This payment request has already been processed',
                 payment_status: payment.payment_status
@@ -392,6 +414,7 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
 
         if (trainRows.length === 0) {
             await connection.rollback();
+
             return res.status(404).json({
                 message: 'Train no longer exists'
             });
@@ -503,7 +526,7 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
 
 
 // ------------------------------------
-// 3. MY BOOKINGS
+// 7. MY BOOKINGS
 // ------------------------------------
 
 app.get('/api/my-bookings', async (req, res) => {
@@ -550,7 +573,8 @@ app.get('/api/my-bookings', async (req, res) => {
         res.json(bookings);
 
     } catch (error) {
-        console.log('My Bookings Error:', error.message);
+        console.error('My Bookings Error:', error.message);
+
         res.status(500).json({
             message: 'Unable to fetch bookings'
         });
@@ -559,7 +583,7 @@ app.get('/api/my-bookings', async (req, res) => {
 
 
 // ------------------------------------
-// 4. CHECK PNR STATUS
+// 8. CHECK PNR STATUS
 // ------------------------------------
 
 app.get('/api/pnr/:pnr', async (req, res) => {
@@ -597,7 +621,8 @@ app.get('/api/pnr/:pnr', async (req, res) => {
         res.json(rows[0]);
 
     } catch (error) {
-        console.log('PNR Error:', error.message);
+        console.error('PNR Error:', error.message);
+
         res.status(500).json({
             message: 'Unable to check PNR'
         });
@@ -606,7 +631,7 @@ app.get('/api/pnr/:pnr', async (req, res) => {
 
 
 // ------------------------------------
-// 5. CANCEL TICKET
+// 9. CANCEL TICKET
 // ------------------------------------
 
 app.put('/api/cancel/:pnr', async (req, res) => {
@@ -637,7 +662,8 @@ app.put('/api/cancel/:pnr', async (req, res) => {
         });
 
     } catch (error) {
-        console.log('Cancellation Error:', error.message);
+        console.error('Cancellation Error:', error.message);
+
         res.status(500).json({
             message: 'Cancellation failed'
         });
@@ -646,14 +672,21 @@ app.put('/api/cancel/:pnr', async (req, res) => {
 
 
 // ------------------------------------
-// 6. USER REGISTRATION
+// 10. USER REGISTRATION
 // ------------------------------------
 
 app.post('/api/register', async (req, res) => {
     try {
         const { full_name, email, password } = req.body;
 
-        if (!full_name || !email || !password) {
+        if (
+            typeof full_name !== 'string' ||
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !full_name.trim() ||
+            !email.trim() ||
+            !password
+        ) {
             return res.status(400).json({
                 message: 'Please fill all fields'
             });
@@ -665,9 +698,12 @@ app.post('/api/register', async (req, res) => {
             });
         }
 
+        const cleanName = full_name.trim();
+        const cleanEmail = email.trim().toLowerCase();
+
         const [existingUsers] = await promiseDB.execute(
             'SELECT user_id FROM users WHERE email = ?',
-            [email]
+            [cleanEmail]
         );
 
         if (existingUsers.length > 0) {
@@ -681,7 +717,7 @@ app.post('/api/register', async (req, res) => {
         await promiseDB.execute(
             `INSERT INTO users (full_name, email, password)
              VALUES (?, ?, ?)`,
-            [full_name, email, hashedPassword]
+            [cleanName, cleanEmail, hashedPassword]
         );
 
         res.status(201).json({
@@ -689,7 +725,8 @@ app.post('/api/register', async (req, res) => {
         });
 
     } catch (error) {
-        console.log('Registration Error:', error.message);
+        console.error('Registration Error:', error.message);
+
         res.status(500).json({
             message: 'Registration failed'
         });
@@ -698,22 +735,29 @@ app.post('/api/register', async (req, res) => {
 
 
 // ------------------------------------
-// 7. USER LOGIN
+// 11. USER LOGIN
 // ------------------------------------
 
 app.post('/api/login', async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
+        if (
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !email.trim() ||
+            !password
+        ) {
             return res.status(400).json({
                 message: 'Please enter email and password'
             });
         }
 
+        const cleanEmail = email.trim().toLowerCase();
+
         const [users] = await promiseDB.execute(
             'SELECT * FROM users WHERE email = ?',
-            [email]
+            [cleanEmail]
         );
 
         if (users.length === 0) {
@@ -735,10 +779,10 @@ app.post('/api/login', async (req, res) => {
             });
         }
 
-        // Regenerate session after successful login.
         req.session.regenerate((regenerateError) => {
             if (regenerateError) {
                 console.error('Session Regenerate Error:', regenerateError);
+
                 return res.status(500).json({
                     message: 'Unable to create login session'
                 });
@@ -750,10 +794,10 @@ app.post('/api/login', async (req, res) => {
                 email: user.email
             };
 
-            // Wait until the session is saved before responding.
             req.session.save((saveError) => {
                 if (saveError) {
                     console.error('Session Save Error:', saveError);
+
                     return res.status(500).json({
                         message: 'Unable to save login session'
                     });
@@ -767,7 +811,8 @@ app.post('/api/login', async (req, res) => {
         });
 
     } catch (error) {
-        console.log('Login Error:', error.message);
+        console.error('Login Error:', error.message);
+
         res.status(500).json({
             message: 'Login failed'
         });
@@ -776,12 +821,14 @@ app.post('/api/login', async (req, res) => {
 
 
 // ------------------------------------
-// 8. USER LOGOUT
+// 12. USER LOGOUT
 // ------------------------------------
 
 app.post('/api/logout', (req, res) => {
     req.session.destroy((error) => {
         if (error) {
+            console.error('Logout Error:', error);
+
             return res.status(500).json({
                 message: 'Logout failed'
             });
@@ -789,8 +836,9 @@ app.post('/api/logout', (req, res) => {
 
         res.clearCookie('connect.sid', {
             httpOnly: true,
-            sameSite: 'lax',
-            secure: process.env.NODE_ENV === 'production'
+            secure: true,
+            sameSite: 'none',
+            path: '/'
         });
 
         res.json({
@@ -801,7 +849,7 @@ app.post('/api/logout', (req, res) => {
 
 
 // ------------------------------------
-// 9. SERVER START
+// 13. SERVER START
 // ------------------------------------
 
 app.listen(PORT, () => {
