@@ -5,7 +5,7 @@ const dashboard = document.getElementById('adminDashboard');
 const logoutBtn = document.getElementById('adminLogoutBtn');
 
 async function apiRequest(url, options = {}) {
-   const response = await fetch(url, {
+   const response = await fetch(`${API_BASE}${url}`, {
     ...options,
     credentials: 'include',
     headers: {
