@@ -73,8 +73,17 @@ async function searchTrains() {
 
         const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
 
-const response = await fetch(`${API_BASE}/api/trains?${query.toString()}`);
-
+const response = await fetch(`${API_BASE}/api/payments/create`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                source,
+                destination,
+                journeyDate
+            })
+        });
         const data = await response.json();
 
         console.log("API Status:", response.status);
