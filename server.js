@@ -44,6 +44,15 @@ app.use(express.static('public'));
 app.get('/', (req, res) => {
     res.sendFile(__dirname + '/index.html');
 });
+app.use(express.static(__dirname, {
+    dotfiles: 'deny',
+    index: false,
+    setHeaders: (res, path) => {
+        if (path.endsWith('.js') || path.endsWith('.css')) {
+            res.setHeader('Cache-Control', 'no-cache');
+        }
+    }
+}));
 
 // ADMIN ROUTES
 app.use('/api/admin', adminRoutes);
