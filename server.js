@@ -38,7 +38,7 @@ app.use(session({
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: 'true',
+        secure: true,
         sameSite: 'none',
         path: '/',
         maxAge: 24 * 60 * 60 * 1000
@@ -142,7 +142,7 @@ const quotaMultipliers = {
 
 const paymentMethods = ['UPI', 'CARD', 'NET_BANKING'];
 
-function generatePnr() {
+function generatePnr() app.use(session{
     return 'PNR' + crypto.randomBytes(6).toString('hex').toUpperCase();
 }
 
