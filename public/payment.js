@@ -70,7 +70,7 @@ async function completePayment(outcome) {
     resultBox.textContent = outcome === 'SUCCESS' ? 'Processing demo payment...' : 'Simulating payment failure...';
 
     try {
-        const response = await fetch(`${API_BASE}/api/payments/${encodeURIComponent(paymentRef)}`, {
+        const response = await fetch(`${API_BASE}/api/payments/${encodeURIComponent(paymentRef)}/complete`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
