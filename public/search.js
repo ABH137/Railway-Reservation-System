@@ -1,4 +1,6 @@
+
 const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
+
 const form = document.getElementById("searchForm");
 const bookingForm = document.getElementById("bookingForm");
 
@@ -8,9 +10,22 @@ let selectedTrain = null;
 const params = new URLSearchParams(window.location.search);
 
 
+// READ API RESPONSE SAFELY
+async function readApiResponse(response) {
+    const text = await response.text();
+
+    try {
+        return text ? JSON.parse(text) : {};
+    } catch (error) {
+        throw new Error(
+            `Server returned an invalid response (HTTP ${response.status}).`
+        );
+    }
+}
+
+
 // HOMEPAGE SE SEARCH DETAILS RECEIVE KARNA
 window.addEventListener("DOMContentLoaded", () => {
-
     const source = params.get("source");
     const destination = params.get("destination");
     const date = params.get("date");
@@ -30,20 +45,20 @@ window.addEventListener("DOMContentLoaded", () => {
     if (source && destination && date) {
         searchTrains();
     }
-
 });
 
 
 // SEARCH FORM SUBMIT
-form.addEventListener("submit", function (event) {
-    event.preventDefault();
-    searchTrains();
-});
+if (form) {
+    form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        searchTrains();
+    });
+}
 
 
 // SEARCH TRAINS
 async function searchTrains() {
-
     const source = document.getElementById("source").value.trim();
     const destination = document.getElementById("destination").value.trim();
     const journeyDate = document.getElementById("journeyDate").value;
@@ -69,25 +84,23 @@ async function searchTrains() {
 
     results.innerHTML = "<p>Searching available trains...</p>";
 
+    if (fareBox) {
+        fareBox.innerHTML = "";
+    }
+
     try {
+        const response = await fetch(
+            `${API_BASE}/api/trains?${query.toString()}`,
+            {
+                method: "GET",
+                credentials: "include"
+            }
+        );
 
-        const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
+        const data = await readApiResponse(response);
 
-const response = await fetch(`${API_BASE}/api/payments/create`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                source,
-                destination,
-                journeyDate
-            })
-        });
-        const data = await response.json();
-
-        console.log("API Status:", response.status);
-        console.log("API Response:", data);
+        console.log("Train Search Status:", response.status);
+        console.log("Train Search Response:", data);
 
         if (!response.ok) {
             throw new Error(data.message || "Train search failed.");
@@ -96,7 +109,6 @@ const response = await fetch(`${API_BASE}/api/payments/create`, {
         currentTrains = Array.isArray(data) ? data : [];
 
         if (currentTrains.length === 0) {
-
             results.innerHTML = "<h3>No trains found for this route.</h3>";
 
             if (fareBox) {
@@ -115,9 +127,7 @@ const response = await fetch(`${API_BASE}/api/payments/create`, {
         }
 
     } catch (error) {
-
         console.error("Train Search Error:", error);
-
         results.innerHTML = `<p>${error.message}</p>`;
     }
 }
@@ -125,7 +135,6 @@ const response = await fetch(`${API_BASE}/api/payments/create`, {
 
 // SMART TRAIN RECOMMENDATION
 function getRecommendedTrains(trains) {
-
     const preferenceElement =
         document.getElementById("recommendationPreference");
 
@@ -136,20 +145,17 @@ function getRecommendedTrains(trains) {
     const sortedTrains = [...trains];
 
     if (preference === "budget") {
-
         sortedTrains.sort(
             (a, b) => Number(a.fare) - Number(b.fare)
         );
 
     } else if (preference === "seats") {
-
         sortedTrains.sort(
             (a, b) =>
                 Number(b.available_seats) - Number(a.available_seats)
         );
 
     } else if (preference === "time") {
-
         sortedTrains.sort(
             (a, b) =>
                 String(a.departure_time).localeCompare(
@@ -158,9 +164,7 @@ function getRecommendedTrains(trains) {
         );
 
     } else {
-
         sortedTrains.sort((a, b) => {
-
             const scoreA =
                 Number(a.fare) / 100 +
                 (100 - Number(a.available_seats || 0)) / 10;
@@ -179,9 +183,7 @@ function getRecommendedTrains(trains) {
 
 // RENDER TRAIN RESULTS
 function renderTrainResults(trains) {
-
     const results = document.getElementById("results");
-
     const recommendedTrains = getRecommendedTrains(trains);
 
     let html = `
@@ -190,7 +192,6 @@ function renderTrainResults(trains) {
     `;
 
     recommendedTrains.forEach((train, index) => {
-
         const isRecommended = index === 0;
         const availableSeats = Number(train.available_seats || 0);
 
@@ -207,19 +208,12 @@ function renderTrainResults(trains) {
                 <p><strong>Train Number:</strong> ${train.train_number}</p>
 
                 <div class="train-details">
-
                     <p><strong>From:</strong> ${train.source}</p>
-
                     <p><strong>To:</strong> ${train.destination}</p>
-
                     <p><strong>Departure:</strong> ${train.departure_time}</p>
-
                     <p><strong>Arrival:</strong> ${train.arrival_time}</p>
-
                     <p><strong>Fare:</strong> ₹${train.fare}</p>
-
                     <p><strong>Available Seats:</strong> ${availableSeats}</p>
-
                 </div>
 
                 <button
@@ -243,23 +237,21 @@ const recommendationPreference =
     document.getElementById("recommendationPreference");
 
 if (recommendationPreference) {
-
     recommendationPreference.addEventListener("change", () => {
-
         if (currentTrains.length > 0) {
             renderTrainResults(currentTrains);
         }
-
     });
 }
 
 
 // FARE COMPARISON
 function renderFareComparison(trains) {
-
     const container = document.getElementById("fareComparison");
 
-    if (!container || trains.length === 0) return;
+    if (!container || trains.length === 0) {
+        return;
+    }
 
     const sortedTrains = [...trains].sort(
         (a, b) => Number(a.fare) - Number(b.fare)
@@ -271,7 +263,6 @@ function renderFareComparison(trains) {
         <section class="fare-comparison">
 
             <div class="fare-heading">
-
                 <div>
                     <h2>Compare Train Fares</h2>
                     <p>Choose the best fare for your journey</p>
@@ -280,13 +271,10 @@ function renderFareComparison(trains) {
                 <span class="fare-count">
                     ${trains.length} Trains
                 </span>
-
             </div>
 
             <div class="fare-table-wrapper">
-
                 <table class="fare-table">
-
                     <thead>
                         <tr>
                             <th>Train</th>
@@ -301,15 +289,12 @@ function renderFareComparison(trains) {
     `;
 
     sortedTrains.forEach(train => {
-
         const isCheapest = Number(train.fare) === cheapestFare;
 
         html += `
             <tr class="${isCheapest ? "cheapest-fare-row" : ""}">
-
                 <td>
                     <strong>${train.train_name}</strong>
-
                     ${isCheapest
                         ? '<span class="cheapest-label">LOWEST FARE</span>'
                         : ""
@@ -317,24 +302,17 @@ function renderFareComparison(trains) {
                 </td>
 
                 <td>${train.train_number}</td>
-
                 <td>${train.departure_time}</td>
-
                 <td>${train.arrival_time}</td>
-
                 <td><strong>₹${train.fare}</strong></td>
-
             </tr>
         `;
     });
 
     html += `
                     </tbody>
-
                 </table>
-
             </div>
-
         </section>
     `;
 
@@ -344,7 +322,6 @@ function renderFareComparison(trains) {
 
 // SELECT TRAIN
 function selectTrain(trainId) {
-
     selectedTrain = currentTrains.find(
         train => Number(train.train_id) === Number(trainId)
     );
@@ -364,7 +341,6 @@ function selectTrain(trainId) {
         document.getElementById("selectedTrainMessage");
 
     if (message) {
-
         message.innerHTML = `
             <p>
                 Selected Train:
@@ -385,10 +361,15 @@ function selectTrain(trainId) {
 
 // QUOTA OPTIONS
 function updateQuotaOptions() {
-
-    if (!selectedTrain) return;
+    if (!selectedTrain) {
+        return;
+    }
 
     const quotaSelect = document.getElementById("quotaType");
+
+    if (!quotaSelect) {
+        return;
+    }
 
     const generalSeats = Number(
         selectedTrain.general_available_seats ??
@@ -424,11 +405,9 @@ function updateQuotaOptions() {
     quotaSelect.innerHTML = "";
 
     quotas.forEach(quota => {
-
         const option = document.createElement("option");
 
         option.value = quota.value;
-
         option.textContent =
             `${quota.label} (${quota.seats} seats available)`;
 
@@ -451,42 +430,39 @@ function updateQuotaOptions() {
 
 // QUOTA FARE INFORMATION
 function updateQuotaFareInfo() {
+    if (!selectedTrain) {
+        return;
+    }
 
-    if (!selectedTrain) return;
+    const quotaSelect = document.getElementById("quotaType");
+    const quotaInfo = document.getElementById("quotaInfo");
 
-    const quotaType =
-        document.getElementById("quotaType").value;
+    if (!quotaSelect || !quotaInfo) {
+        return;
+    }
 
+    const quotaType = quotaSelect.value;
     const baseFare = Number(selectedTrain.fare);
 
     let multiplier = 1;
     let quotaName = "General";
 
     if (quotaType === "TATKAL") {
-
         multiplier = 1.30;
         quotaName = "Tatkal";
 
     } else if (quotaType === "PREMIUM_TATKAL") {
-
         multiplier = 1.50;
         quotaName = "Premium Tatkal";
     }
 
     const finalFare = baseFare * multiplier;
 
-    const quotaInfo = document.getElementById("quotaInfo");
-
-    if (quotaInfo) {
-
-        quotaInfo.innerHTML = `
-            <strong>${quotaName} Quota</strong>
-
-            <p>Base Fare: ₹${baseFare.toFixed(2)}</p>
-
-            <p>Estimated Ticket Fare: ₹${finalFare.toFixed(2)}</p>
-        `;
-    }
+    quotaInfo.innerHTML = `
+        <strong>${quotaName} Quota</strong>
+        <p>Base Fare: ₹${baseFare.toFixed(2)}</p>
+        <p>Estimated Ticket Fare: ₹${finalFare.toFixed(2)}</p>
+    `;
 }
 
 
@@ -494,88 +470,137 @@ function updateQuotaFareInfo() {
 const quotaSelect = document.getElementById("quotaType");
 
 if (quotaSelect) {
-
     quotaSelect.addEventListener("change", updateQuotaFareInfo);
 }
 
 
 // BOOKING FORM -> CREATE DEMO PAYMENT -> PAYMENT PAGE
-bookingForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
+if (bookingForm) {
+    bookingForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
 
-    const trainId = document.getElementById("selectedTrainId").value;
-    if (!trainId) {
-        alert("Please select a train first.");
-        return;
-    }
+        const trainId =
+            document.getElementById("selectedTrainId").value;
 
-    const bookingData = {
-        passenger_name: document.getElementById("passengerName").value.trim(),
-        age: Number(document.getElementById("age").value),
-        gender: document.getElementById("gender").value,
-        train_id: Number(trainId),
-        journey_date: document.getElementById("bookingDate").value,
-        quota_type: document.getElementById("quotaType").value
-    };
-
-    if (!bookingData.passenger_name || !bookingData.age || !bookingData.gender || !bookingData.journey_date) {
-        alert("Please fill all passenger details.");
-        return;
-    }
-
-    const bookingMessage = document.getElementById("bookingMessage");
-    bookingMessage.textContent = "Preparing secure demo payment...";
-
-    try {
-        const response = await fetch("/api/payments/create", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify(bookingData)
-        });
-
-        const data = await response.json();
-
-        if (response.status === 401) {
-            sessionStorage.setItem("pendingBooking", JSON.stringify(bookingData));
-            alert("Please login first. Your passenger details have been saved.");
-            window.location.href = "login.html?return=booking";
+        if (!trainId) {
+            alert("Please select a train first.");
             return;
         }
 
-        if (!response.ok) {
-            throw new Error(data.message || "Could not start payment.");
+        const bookingData = {
+            passenger_name:
+                document.getElementById("passengerName").value.trim(),
+
+            age:
+                Number(document.getElementById("age").value),
+
+            gender:
+                document.getElementById("gender").value,
+
+            train_id:
+                Number(trainId),
+
+            journey_date:
+                document.getElementById("bookingDate").value,
+
+            quota_type:
+                document.getElementById("quotaType").value
+        };
+
+        if (
+            !bookingData.passenger_name ||
+            !bookingData.age ||
+            !bookingData.gender ||
+            !bookingData.journey_date
+        ) {
+            alert("Please fill all passenger details.");
+            return;
         }
 
-        sessionStorage.removeItem("pendingBooking");
-        window.location.href = `payment.html?ref=${encodeURIComponent(data.payment_ref)}`;
-    } catch (error) {
-        console.error("Payment Initiation Error:", error);
-        bookingMessage.textContent = error.message;
-    }
-});
+        const bookingMessage =
+            document.getElementById("bookingMessage");
+
+        bookingMessage.textContent =
+            "Preparing secure demo payment...";
+
+        try {
+            const response = await fetch(
+                `${API_BASE}/api/payments/create`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    credentials: "include",
+
+                    body: JSON.stringify(bookingData)
+                }
+            );
+
+            const data = await readApiResponse(response);
+
+            console.log("Payment API Status:", response.status);
+            console.log("Payment API Response:", data);
+
+            if (response.status === 401) {
+                sessionStorage.setItem(
+                    "pendingBooking",
+                    JSON.stringify(bookingData)
+                );
+
+                alert(
+                    "Please login first. Your passenger details have been saved."
+                );
+
+                window.location.href = "login.html?return=booking";
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Could not start payment."
+                );
+            }
+
+            if (!data.payment_ref) {
+                throw new Error(
+                    "Payment reference was not received from the server."
+                );
+            }
+
+            sessionStorage.removeItem("pendingBooking");
+
+            window.location.href =
+                `payment.html?ref=${encodeURIComponent(data.payment_ref)}`;
+
+        } catch (error) {
+            console.error("Payment Initiation Error:", error);
+            bookingMessage.textContent = error.message;
+        }
+    });
+}
 
 
 // RESTORE BOOKING AFTER LOGIN
 function restorePendingBooking() {
-
     const savedBooking =
         sessionStorage.getItem("pendingBooking");
 
-    if (!savedBooking) return;
+    if (!savedBooking) {
+        return;
+    }
 
     let booking;
 
     try {
-
         booking = JSON.parse(savedBooking);
 
     } catch (error) {
-
         console.error("Saved booking data is invalid:", error);
 
         sessionStorage.removeItem("pendingBooking");
-
         return;
     }
 
@@ -584,11 +609,9 @@ function restorePendingBooking() {
     );
 
     if (!train) {
-
         alert(
             "Your previously selected train is not available in this search."
         );
-
         return;
     }
 
@@ -633,7 +656,8 @@ function restorePendingBooking() {
     });
 
     // REMOVE RESUME PARAMETER FROM URL
-    const cleanParams = new URLSearchParams(window.location.search);
+    const cleanParams =
+        new URLSearchParams(window.location.search);
 
     cleanParams.delete("resumeBooking");
 
@@ -642,6 +666,7 @@ function restorePendingBooking() {
     window.history.replaceState(
         {},
         document.title,
-        window.location.pathname + (newQuery ? "?" + newQuery : "")
+        window.location.pathname +
+        (newQuery ? "?" + newQuery : "")
     );
 }
