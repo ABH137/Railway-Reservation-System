@@ -41,6 +41,9 @@ app.use(session({
 }));
 
 app.use(express.static('public'));
+app.get('/', (req, res) => {
+    res.sendFile(__dirname + '/index.html');
+});
 
 // ADMIN ROUTES
 app.use('/api/admin', adminRoutes);
