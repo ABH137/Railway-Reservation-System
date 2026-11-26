@@ -4,13 +4,14 @@ const cors = require('cors');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
-const db = require('./db');
-const adminRoutes = require('./admin');
+const db = require('./config/db');
+const adminRoutes = require('./routes/admin');
 require('dotenv').config();
-console.log("SERVER.JS FILE STARTED");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+app.set('trust proxy', 1);
 
 const promiseDB = db.promise();
 
@@ -23,36 +24,27 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-if (!process.env.SESSION_SECRET) {
-    console.warn('SESSION_SECRET is not set. A temporary session secret is being used; sessions will reset when the server restarts.');
+const sessionSecret = process.env.SESSION_SECRET;
+
+if (!sessionSecret) {
+    throw new Error('SESSION_SECRET is missing in environment variables');
 }
 
 app.use(session({
+    name: 'connect.sid',
     secret: sessionSecret,
+    proxy: true,
     resave: false,
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
+        secure: 'auto',
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
+        path: '/',
         maxAge: 24 * 60 * 60 * 1000
     }
 }));
-
-app.use(express.static('public'));
-app.get('/', (req, res) => {
-    res.sendFile(__dirname + '/index.html');
-});
-app.use(express.static(__dirname, {
-    dotfiles: 'deny',
-    index: false,
-    setHeaders: (res, path) => {
-        if (path.endsWith('.js') || path.endsWith('.css')) {
-            res.setHeader('Cache-Control', 'no-cache');
-        }
-    }
-}));
+app.use(express.static(__dirname));
 
 // ADMIN ROUTES
 app.use('/api/admin', adminRoutes);
@@ -75,24 +67,20 @@ app.get('/api/trains', async (req, res) => {
         const sql = `
             SELECT
                 t.*,
-
                 GREATEST(
                     t.total_seats - COALESCE(b.total_booked, 0),
                     0
                 ) AS available_seats,
-
                 GREATEST(
                     FLOOR(t.total_seats * 0.70) -
                     COALESCE(b.general_booked, 0),
                     0
                 ) AS general_available_seats,
-
                 GREATEST(
                     FLOOR(t.total_seats * 0.20) -
                     COALESCE(b.tatkal_booked, 0),
                     0
                 ) AS tatkal_available_seats,
-
                 GREATEST(
                     (
                         t.total_seats -
@@ -101,41 +89,23 @@ app.get('/api/trains', async (req, res) => {
                     ) - COALESCE(b.premium_booked, 0),
                     0
                 ) AS premium_tatkal_available_seats
-
             FROM trains t
-
             LEFT JOIN (
                 SELECT
                     train_id,
                     journey_date,
-
                     COUNT(*) AS total_booked,
-
-                    SUM(
-                        CASE WHEN quota_type = 'GENERAL'
-                        THEN 1 ELSE 0 END
-                    ) AS general_booked,
-
-                    SUM(
-                        CASE WHEN quota_type = 'TATKAL'
-                        THEN 1 ELSE 0 END
-                    ) AS tatkal_booked,
-
-                    SUM(
-                        CASE WHEN quota_type = 'PREMIUM_TATKAL'
-                        THEN 1 ELSE 0 END
-                    ) AS premium_booked
-
+                    SUM(CASE WHEN quota_type = 'GENERAL' THEN 1 ELSE 0 END) AS general_booked,
+                    SUM(CASE WHEN quota_type = 'TATKAL' THEN 1 ELSE 0 END) AS tatkal_booked,
+                    SUM(CASE WHEN quota_type = 'PREMIUM_TATKAL' THEN 1 ELSE 0 END) AS premium_booked
                 FROM bookings
                 WHERE booking_status = 'CONFIRMED'
                 GROUP BY train_id, journey_date
             ) b
             ON t.train_id = b.train_id
             AND b.journey_date = ?
-
             WHERE t.source LIKE ?
             AND t.destination LIKE ?
-
             ORDER BY t.departure_time
         `;
 
@@ -149,7 +119,6 @@ app.get('/api/trains', async (req, res) => {
 
     } catch (error) {
         console.log('Train Search Error:', error.message);
-
         res.status(500).json({
             message: 'Error searching trains'
         });
@@ -181,18 +150,24 @@ function validJourneyDate(value) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
         return false;
     }
+
     const parsed = new Date(value + 'T00:00:00');
     if (Number.isNaN(parsed.getTime())) return false;
+
     const [year, month, day] = value.split('-').map(Number);
+
     return parsed.getFullYear() === year &&
         parsed.getMonth() + 1 === month &&
         parsed.getDate() === day;
 }
 
-// Create a pending demo payment. No ticket/PNR is created at this stage.
+
+// CREATE PAYMENT
 app.post('/api/payments/create', async (req, res) => {
     if (!req.session.user) {
-        return res.status(401).json({ message: 'Please login before booking' });
+        return res.status(401).json({
+            message: 'Please login before booking'
+        });
     }
 
     const {
@@ -204,40 +179,69 @@ app.post('/api/payments/create', async (req, res) => {
         quota_type
     } = req.body;
 
-    const cleanName = typeof passenger_name === 'string' ? passenger_name.trim() : '';
+    const cleanName = typeof passenger_name === 'string'
+        ? passenger_name.trim()
+        : '';
+
     const numericTrainId = Number(train_id);
     const numericAge = Number(age);
 
-    if (!cleanName || cleanName.length > 100 ||
-        !Number.isInteger(numericTrainId) || numericTrainId <= 0 ||
-        !Number.isInteger(numericAge) || numericAge < 1 || numericAge > 120 ||
+    if (
+        !cleanName ||
+        cleanName.length > 100 ||
+        !Number.isInteger(numericTrainId) ||
+        numericTrainId <= 0 ||
+        !Number.isInteger(numericAge) ||
+        numericAge < 1 ||
+        numericAge > 120 ||
         !['Male', 'Female', 'Other'].includes(gender) ||
         !validJourneyDate(journey_date) ||
-        !Object.prototype.hasOwnProperty.call(quotaMultipliers, quota_type)) {
-        return res.status(400).json({ message: 'Please provide valid passenger and journey details' });
+        !Object.prototype.hasOwnProperty.call(quotaMultipliers, quota_type)
+    ) {
+        return res.status(400).json({
+            message: 'Please provide valid passenger and journey details'
+        });
     }
 
     try {
         const [trains] = await promiseDB.execute(
-            'SELECT train_id, train_number, train_name, source, destination, departure_time, arrival_time, fare FROM trains WHERE train_id = ?',
+            `SELECT train_id, train_number, train_name, source,
+                    destination, departure_time, arrival_time, fare
+             FROM trains WHERE train_id = ?`,
             [numericTrainId]
         );
 
         if (trains.length === 0) {
-            return res.status(404).json({ message: 'Selected train was not found' });
+            return res.status(404).json({
+                message: 'Selected train was not found'
+            });
         }
 
         const train = trains[0];
-        const amount = Number((Number(train.fare) * quotaMultipliers[quota_type]).toFixed(2));
-        const paymentRef = 'PAY' + crypto.randomBytes(10).toString('hex').toUpperCase();
+
+        const amount = Number(
+            (Number(train.fare) * quotaMultipliers[quota_type]).toFixed(2)
+        );
+
+        const paymentRef = 'PAY' +
+            crypto.randomBytes(10).toString('hex').toUpperCase();
 
         await promiseDB.execute(
             `INSERT INTO payment_transactions
             (payment_ref, user_id, train_id, passenger_name, age, gender,
              journey_date, quota_type, amount, payment_status)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')`,
-            [paymentRef, req.session.user.user_id, numericTrainId, cleanName,
-             numericAge, gender, journey_date, quota_type, amount]
+            [
+                paymentRef,
+                req.session.user.user_id,
+                numericTrainId,
+                cleanName,
+                numericAge,
+                gender,
+                journey_date,
+                quota_type,
+                amount
+            ]
         );
 
         res.status(201).json({
@@ -257,23 +261,29 @@ app.post('/api/payments/create', async (req, res) => {
             quota_type,
             payment_status: 'PENDING'
         });
+
     } catch (error) {
         console.error('Create Payment Error:', error.message);
-        res.status(500).json({ message: 'Unable to start demo payment' });
+        res.status(500).json({
+            message: 'Unable to start demo payment'
+        });
     }
 });
 
-// Fetch the logged-in user's payment summary for the payment screen.
+
+// FETCH PAYMENT DETAILS
 app.get('/api/payments/:paymentRef', async (req, res) => {
     if (!req.session.user) {
-        return res.status(401).json({ message: 'Please login first' });
+        return res.status(401).json({
+            message: 'Please login first'
+        });
     }
 
     try {
         const [rows] = await promiseDB.execute(
-            `SELECT p.payment_ref, p.passenger_name, p.journey_date, p.quota_type,
-                    p.amount, p.payment_status, p.payment_method,
-                    p.transaction_id, p.failure_reason,
+            `SELECT p.payment_ref, p.passenger_name, p.journey_date,
+                    p.quota_type, p.amount, p.payment_status,
+                    p.payment_method, p.transaction_id, p.failure_reason,
                     t.train_name, t.train_number, t.source, t.destination,
                     t.departure_time, t.arrival_time
              FROM payment_transactions p
@@ -283,31 +293,44 @@ app.get('/api/payments/:paymentRef', async (req, res) => {
         );
 
         if (rows.length === 0) {
-            return res.status(404).json({ message: 'Payment request not found' });
+            return res.status(404).json({
+                message: 'Payment request not found'
+            });
         }
 
         res.json(rows[0]);
+
     } catch (error) {
         console.error('Fetch Payment Error:', error.message);
-        res.status(500).json({ message: 'Unable to load payment details' });
+        res.status(500).json({
+            message: 'Unable to load payment details'
+        });
     }
 });
 
-// Complete the demo payment. SUCCESS creates the confirmed booking and PNR.
-// FAILED records a failed payment attempt and does not create a ticket.
+
+// COMPLETE DEMO PAYMENT
 app.post('/api/payments/:paymentRef/complete', async (req, res) => {
     if (!req.session.user) {
-        return res.status(401).json({ message: 'Please login first' });
+        return res.status(401).json({
+            message: 'Please login first'
+        });
     }
 
     const outcome = String(req.body.outcome || '').toUpperCase();
     const paymentMethod = String(req.body.payment_method || '').toUpperCase();
 
-    if (!['SUCCESS', 'FAILED'].includes(outcome) || !paymentMethods.includes(paymentMethod)) {
-        return res.status(400).json({ message: 'Invalid payment result or payment method' });
+    if (
+        !['SUCCESS', 'FAILED'].includes(outcome) ||
+        !paymentMethods.includes(paymentMethod)
+    ) {
+        return res.status(400).json({
+            message: 'Invalid payment result or payment method'
+        });
     }
 
     let connection;
+
     try {
         connection = await promiseDB.getConnection();
         await connection.beginTransaction();
@@ -320,7 +343,9 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
 
         if (paymentRows.length === 0) {
             await connection.rollback();
-            return res.status(404).json({ message: 'Payment request not found' });
+            return res.status(404).json({
+                message: 'Payment request not found'
+            });
         }
 
         const payment = paymentRows[0];
@@ -338,13 +363,17 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
         if (outcome === 'FAILED') {
             await connection.execute(
                 `UPDATE payment_transactions
-                 SET payment_status = 'FAILED', payment_method = ?,
-                     transaction_id = ?, failure_reason = 'Demo failure selected by user',
+                 SET payment_status = 'FAILED',
+                     payment_method = ?,
+                     transaction_id = ?,
+                     failure_reason = 'Demo failure selected by user',
                      updated_at = CURRENT_TIMESTAMP
                  WHERE payment_id = ?`,
                 [paymentMethod, transactionId, payment.payment_id]
             );
+
             await connection.commit();
+
             return res.json({
                 message: 'Demo payment failed. No ticket was booked.',
                 payment_status: 'FAILED',
@@ -352,7 +381,6 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
             });
         }
 
-        // Serialize booking confirmation per train to prevent quota overbooking.
         const [trainRows] = await connection.execute(
             'SELECT train_id, total_seats FROM trains WHERE train_id = ? FOR UPDATE',
             [payment.train_id]
@@ -360,13 +388,16 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
 
         if (trainRows.length === 0) {
             await connection.rollback();
-            return res.status(404).json({ message: 'Train no longer exists' });
+            return res.status(404).json({
+                message: 'Train no longer exists'
+            });
         }
 
         const totalSeats = Number(trainRows[0].total_seats);
         const generalCapacity = Math.floor(totalSeats * 0.70);
         const tatkalCapacity = Math.floor(totalSeats * 0.20);
         const premiumCapacity = totalSeats - generalCapacity - tatkalCapacity;
+
         const quotaCapacity = payment.quota_type === 'GENERAL'
             ? generalCapacity
             : payment.quota_type === 'TATKAL'
@@ -376,20 +407,24 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
         const [countRows] = await connection.execute(
             `SELECT COUNT(*) AS booked FROM bookings
              WHERE train_id = ? AND journey_date = ?
-               AND quota_type = ? AND booking_status = 'CONFIRMED'`,
+             AND quota_type = ? AND booking_status = 'CONFIRMED'`,
             [payment.train_id, payment.journey_date, payment.quota_type]
         );
 
         if (Number(countRows[0].booked) >= quotaCapacity) {
             await connection.execute(
                 `UPDATE payment_transactions
-                 SET payment_status = 'FAILED', payment_method = ?,
-                     transaction_id = ?, failure_reason = 'Selected quota became full before confirmation',
+                 SET payment_status = 'FAILED',
+                     payment_method = ?,
+                     transaction_id = ?,
+                     failure_reason = 'Selected quota became full before confirmation',
                      updated_at = CURRENT_TIMESTAMP
                  WHERE payment_id = ?`,
                 [paymentMethod, transactionId, payment.payment_id]
             );
+
             await connection.commit();
+
             return res.status(409).json({
                 message: 'Sorry, this quota became full. No ticket was generated.',
                 payment_status: 'FAILED',
@@ -398,23 +433,40 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
         }
 
         const pnr = generatePnr();
+
         const [bookingResult] = await connection.execute(
             `INSERT INTO bookings
              (pnr, passenger_name, age, gender, train_id, journey_date,
               booking_status, user_id, quota_type, ticket_fare)
              VALUES (?, ?, ?, ?, ?, ?, 'CONFIRMED', ?, ?, ?)`,
-            [pnr, payment.passenger_name, payment.age, payment.gender,
-             payment.train_id, payment.journey_date, payment.user_id,
-             payment.quota_type, payment.amount]
+            [
+                pnr,
+                payment.passenger_name,
+                payment.age,
+                payment.gender,
+                payment.train_id,
+                payment.journey_date,
+                payment.user_id,
+                payment.quota_type,
+                payment.amount
+            ]
         );
 
         await connection.execute(
             `UPDATE payment_transactions
-             SET payment_status = 'SUCCESS', payment_method = ?,
-                 transaction_id = ?, booking_id = ?, failure_reason = NULL,
+             SET payment_status = 'SUCCESS',
+                 payment_method = ?,
+                 transaction_id = ?,
+                 booking_id = ?,
+                 failure_reason = NULL,
                  updated_at = CURRENT_TIMESTAMP
              WHERE payment_id = ?`,
-            [paymentMethod, transactionId, bookingResult.insertId, payment.payment_id]
+            [
+                paymentMethod,
+                transactionId,
+                bookingResult.insertId,
+                payment.payment_id
+            ]
         );
 
         await connection.commit();
@@ -430,10 +482,16 @@ app.post('/api/payments/:paymentRef/complete', async (req, res) => {
             ticket_fare: Number(payment.amount),
             booking_status: 'CONFIRMED'
         });
+
     } catch (error) {
         if (connection) await connection.rollback();
+
         console.error('Complete Payment Error:', error.message);
-        res.status(500).json({ message: 'Unable to complete demo payment' });
+
+        res.status(500).json({
+            message: 'Unable to complete demo payment'
+        });
+
     } finally {
         if (connection) connection.release();
     }
@@ -472,17 +530,12 @@ app.get('/api/my-bookings', async (req, res) => {
                 t.destination,
                 t.departure_time,
                 t.arrival_time
-
             FROM bookings b
-
-            JOIN trains t
-            ON b.train_id = t.train_id
-
+            JOIN trains t ON b.train_id = t.train_id
             LEFT JOIN payment_transactions p
-            ON p.booking_id = b.booking_id AND p.payment_status = 'SUCCESS'
-
+                ON p.booking_id = b.booking_id
+                AND p.payment_status = 'SUCCESS'
             WHERE b.user_id = ?
-
             ORDER BY b.booking_id DESC
         `;
 
@@ -494,7 +547,6 @@ app.get('/api/my-bookings', async (req, res) => {
 
     } catch (error) {
         console.log('My Bookings Error:', error.message);
-
         res.status(500).json({
             message: 'Unable to fetch bookings'
         });
@@ -508,8 +560,6 @@ app.get('/api/my-bookings', async (req, res) => {
 
 app.get('/api/pnr/:pnr', async (req, res) => {
     try {
-        const pnr = req.params.pnr;
-
         const sql = `
             SELECT
                 b.booking_id,
@@ -527,16 +577,12 @@ app.get('/api/pnr/:pnr', async (req, res) => {
                 t.destination,
                 t.departure_time,
                 t.arrival_time
-
             FROM bookings b
-
-            JOIN trains t
-            ON b.train_id = t.train_id
-
+            JOIN trains t ON b.train_id = t.train_id
             WHERE b.pnr = ?
         `;
 
-        const [rows] = await promiseDB.execute(sql, [pnr]);
+        const [rows] = await promiseDB.execute(sql, [req.params.pnr]);
 
         if (rows.length === 0) {
             return res.status(404).json({
@@ -548,7 +594,6 @@ app.get('/api/pnr/:pnr', async (req, res) => {
 
     } catch (error) {
         console.log('PNR Error:', error.message);
-
         res.status(500).json({
             message: 'Unable to check PNR'
         });
@@ -568,15 +613,13 @@ app.put('/api/cancel/:pnr', async (req, res) => {
             });
         }
 
-        const pnr = req.params.pnr;
-
         const [result] = await promiseDB.execute(
             `UPDATE bookings
              SET booking_status = 'CANCELLED'
              WHERE pnr = ?
              AND user_id = ?
              AND booking_status = 'CONFIRMED'`,
-            [pnr, req.session.user.user_id]
+            [req.params.pnr, req.session.user.user_id]
         );
 
         if (result.affectedRows === 0) {
@@ -591,7 +634,6 @@ app.put('/api/cancel/:pnr', async (req, res) => {
 
     } catch (error) {
         console.log('Cancellation Error:', error.message);
-
         res.status(500).json({
             message: 'Cancellation failed'
         });
@@ -644,7 +686,6 @@ app.post('/api/register', async (req, res) => {
 
     } catch (error) {
         console.log('Registration Error:', error.message);
-
         res.status(500).json({
             message: 'Registration failed'
         });
@@ -690,20 +731,39 @@ app.post('/api/login', async (req, res) => {
             });
         }
 
-        req.session.user = {
-            user_id: user.user_id,
-            full_name: user.full_name,
-            email: user.email
-        };
+        // Regenerate session after successful login.
+        req.session.regenerate((regenerateError) => {
+            if (regenerateError) {
+                console.error('Session Regenerate Error:', regenerateError);
+                return res.status(500).json({
+                    message: 'Unable to create login session'
+                });
+            }
 
-        res.json({
-            message: 'Login successful',
-            user: req.session.user
+            req.session.user = {
+                user_id: user.user_id,
+                full_name: user.full_name,
+                email: user.email
+            };
+
+            // Wait until the session is saved before responding.
+            req.session.save((saveError) => {
+                if (saveError) {
+                    console.error('Session Save Error:', saveError);
+                    return res.status(500).json({
+                        message: 'Unable to save login session'
+                    });
+                }
+
+                res.json({
+                    message: 'Login successful',
+                    user: req.session.user
+                });
+            });
         });
 
     } catch (error) {
         console.log('Login Error:', error.message);
-
         res.status(500).json({
             message: 'Login failed'
         });
@@ -723,7 +783,11 @@ app.post('/api/logout', (req, res) => {
             });
         }
 
-        res.clearCookie('connect.sid');
+        res.clearCookie('connect.sid', {
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: process.env.NODE_ENV === 'production'
+        });
 
         res.json({
             message: 'Logout successful'
@@ -737,5 +801,5 @@ app.post('/api/logout', (req, res) => {
 // ------------------------------------
 
 app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
+    console.log(`Server running on port ${PORT}`);
 });
