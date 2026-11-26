@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const db = require('./db');
 const adminRoutes = require('./admin');
 require('dotenv').config();
+console.log("SERVER.JS FILE STARTED");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
