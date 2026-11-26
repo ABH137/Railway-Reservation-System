@@ -1,4 +1,4 @@
-
+const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
 const form = document.getElementById('searchForm');
 
 // SEARCH TRAINS
@@ -14,7 +14,7 @@ form.addEventListener('submit', async function(event) {
 
     try {
         const response = await fetch(
-            `/api/trains?source=${encodeURIComponent(source)}&destination=${encodeURIComponent(destination)}`
+            `${API_BASE}/api/trains?source=${encodeURIComponent(source)}&destination=${encodeURIComponent(destination)}`
         );
 
         const trains = await response.json();
@@ -90,7 +90,7 @@ document.getElementById('bookingForm').addEventListener('submit', async function
     }
 
     try {
-        const response = await fetch('/api/bookings', {
+        const response = await fetch(`${API_BASE}/api/bookings`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -125,7 +125,7 @@ document.getElementById('pnrForm').addEventListener('submit', async function(eve
     resultBox.innerHTML = "Checking PNR...";
 
     try {
-        const response = await fetch(`/api/pnr/${encodeURIComponent(pnr)}`);
+        const response = await fetch(`${API_BASE}/api/pnr/${encodeURIComponent(pnr)}`);
         const data = await response.json();
 
         if (!response.ok) {
@@ -170,7 +170,7 @@ document.getElementById('cancelForm').addEventListener('submit', async function(
     message.innerHTML = "Cancelling Ticket...";
 
     try {
-        const response = await fetch(`/api/cancel/${encodeURIComponent(pnr)}`, {
+        const response = await fetch(`${API_BASE}/api/cancel/${encodeURIComponent(pnr)}`, {
             method: 'PUT'
         });
 
@@ -216,7 +216,7 @@ document.getElementById('registerForm').addEventListener('submit', async functio
 
     try {
 
-        const response = await fetch('/api/register', {
+        const response = await fetch(`${API_BASE}/api/register`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -260,7 +260,7 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
 
     try {
 
-        const response = await fetch('/api/login', {
+        const response = await fetch(`${API_BASE}/api/login`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -293,7 +293,7 @@ document.getElementById('myBookingsBtn').addEventListener('click', async () => {
     const resultDiv = document.getElementById('myBookingsResult');
 
     try {
-        const response = await fetch('/api/my-bookings');
+        const response = await fetch(`${API_BASE}/api/my-bookings`);
         const bookings = await response.json();
 
         if (!response.ok) {
@@ -328,7 +328,7 @@ document.getElementById('myBookingsBtn').addEventListener('click', async () => {
 document.getElementById('logoutBtn').addEventListener('click', async () => {
 
     try {
-        const response = await fetch('/api/logout', {
+        const response = await fetch(`${API_BASE}/api/logout`, {
             method: 'POST'
         });
 

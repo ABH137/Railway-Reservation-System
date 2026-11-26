@@ -38,8 +38,8 @@ app.use(session({
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: 'auto',
-        sameSite: 'lax',
+        secure: 'true',
+        sameSite: 'none',
         path: '/',
         maxAge: 24 * 60 * 60 * 1000
     }

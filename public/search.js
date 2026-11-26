@@ -1,4 +1,4 @@
-
+const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
 const form = document.getElementById("searchForm");
 const bookingForm = document.getElementById("bookingForm");
 
@@ -71,7 +71,9 @@ async function searchTrains() {
 
     try {
 
-        const response = await fetch(`/api/trains?${query.toString()}`);
+        const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
+
+const response = await fetch(`${API_BASE}/api/trains?${query.toString()}`);
 
         const data = await response.json();
 

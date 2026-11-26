@@ -1,13 +1,14 @@
-
+const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
 const loginForm = document.getElementById('adminLoginForm');
 const loginSection = document.getElementById('adminLoginSection');
 const dashboard = document.getElementById('adminDashboard');
 const logoutBtn = document.getElementById('adminLogoutBtn');
 
 async function apiRequest(url, options = {}) {
-    const response = await fetch(url, {
-        ...options,
-        headers: {
+   const response = await fetch(url, {
+    ...options,
+    credentials: 'include',
+    headers: {
             'Content-Type': 'application/json',
             ...(options.headers || {})
         }

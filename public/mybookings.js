@@ -1,3 +1,6 @@
+
+const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
+
 const myBookingsBtn = document.getElementById('myBookingsBtn');
 const myBookingsResult = document.getElementById('myBookingsResult');
 const logoutMessage = document.getElementById('logoutMessage');
@@ -15,7 +18,7 @@ function formatDate(value) {
 myBookingsBtn.addEventListener('click', async function () {
     myBookingsResult.textContent = 'Loading bookings...';
     try {
-        const response = await fetch('/api/my-bookings', { credentials: 'include' });
+        const response = await fetch(`${API_BASE}/api/my-bookings`, { credentials: 'include' });
         const data = await response.json();
         if (!response.ok) {
             myBookingsResult.innerHTML = `<p>${escapeHtml(data.message || 'Please login first')}</p>`;
@@ -58,7 +61,7 @@ myBookingsBtn.addEventListener('click', async function () {
 
 document.getElementById('logoutBtn').addEventListener('click', async function () {
     try {
-        const response = await fetch('/api/logout', {
+        const response = await fetch(`${API_BASE}/api/logout`, {
             method: 'POST',
             credentials: 'include'
         });

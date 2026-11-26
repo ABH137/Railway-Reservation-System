@@ -1,4 +1,4 @@
-
+const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
 const registerForm = document.getElementById('registerForm');
 const loginForm = document.getElementById('loginForm');
 const logoutBtn = document.getElementById('logoutBtn');
@@ -16,7 +16,7 @@ registerForm.addEventListener('submit', async function (e) {
     const password = document.getElementById('password').value;
 
     try {
-        const response = await fetch('/api/register', {
+        const response = await fetch(`${API_BASE}/api/register`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -60,7 +60,7 @@ loginForm.addEventListener('submit', async function (e) {
     const loginMessage = document.getElementById('loginMessage');
 
     try {
-        const response = await fetch('/api/login', {
+        const response = await fetch(`${API_BASE}/api/login`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -121,7 +121,7 @@ if (logoutBtn) {
     logoutBtn.addEventListener('click', async function () {
 
         try {
-            const response = await fetch('/api/logout', {
+            const response = await fetch(`${API_BASE}/api/logout`, {
                 method: 'POST',
                 credentials: 'include'
             });

@@ -1,3 +1,4 @@
+const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
 const params = new URLSearchParams(window.location.search);
 const paymentRef = params.get('ref');
 const summary = document.getElementById('paymentSummary');
@@ -27,8 +28,7 @@ async function loadPayment() {
     }
 
     try {
-        const response = await fetch(`/api/payments/${encodeURIComponent(paymentRef)}`, {
-            credentials: 'include'
+const response = await fetch(`${API_BASE}/api/payments/${encodeURIComponent(paymentRef)}`, {            credentials: 'include'
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || 'Unable to load payment.');
@@ -70,7 +70,7 @@ async function completePayment(outcome) {
     resultBox.textContent = outcome === 'SUCCESS' ? 'Processing demo payment...' : 'Simulating payment failure...';
 
     try {
-        const response = await fetch(`/api/payments/${encodeURIComponent(paymentRef)}/complete`, {
+        const response = await fetch(`${API_BASE}/api/payments/${encodeURIComponent(paymentRef)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',

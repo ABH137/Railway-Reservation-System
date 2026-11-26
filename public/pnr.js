@@ -1,4 +1,4 @@
-
+const API_BASE = "https://railway-reservation-system-qrko.onrender.com";
 // Check PNR Status
 document.getElementById('pnrForm').addEventListener('submit', async function(e) {
     e.preventDefault();
@@ -6,7 +6,7 @@ document.getElementById('pnrForm').addEventListener('submit', async function(e) 
     const pnr = document.getElementById('pnrNumber').value;
 
     try {
-        const response = await fetch(`/api/pnr/${pnr}`);
+       const response = await fetch(`${API_BASE}/api/pnr/${pnr}`);
         const data = await response.json();
 
         if (!response.ok) {
@@ -39,7 +39,7 @@ document.getElementById('cancelForm').addEventListener('submit', async function(
     const pnr = document.getElementById('cancelPnr').value;
 
     try {
-        const response = await fetch(`/api/cancel/${pnr}`, {
+        const response = await fetch(`${API_BASE}/api/cancel/${pnr}`, {
             method: 'PUT'
         });
 
@@ -60,7 +60,7 @@ document.getElementById('pnrForm').addEventListener('submit', async function(e) 
     const pnr = document.getElementById('pnrNumber').value;
 
     try {
-        const response = await fetch(`/api/pnr/${encodeURIComponent(pnr)}`);
+        const response = await fetch(`${API_BASE}/api/pnr/${encodeURIComponent(pnr)}`);
         const data = await response.json();
 
         if (!response.ok) {
@@ -102,7 +102,7 @@ document.getElementById('cancelForm').addEventListener('submit', async function(
     const pnr = document.getElementById('cancelPnr').value;
 
     try {
-        const response = await fetch(`/api/cancel/${encodeURIComponent(pnr)}`, {
+        const response = await fetch(`${API_BASE}/api/cancel/${encodeURIComponent(pnr)}`, {
             method: 'PUT'
         });
 
