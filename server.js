@@ -1,4 +1,4 @@
-
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const session = require('express-session');
@@ -44,7 +44,7 @@ app.use(session({
         maxAge: 24 * 60 * 60 * 1000
     }
 }));
-app.use(express.static(__dirname));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // ADMIN ROUTES
 app.use('/api/admin', adminRoutes);
@@ -118,11 +118,15 @@ app.get('/api/trains', async (req, res) => {
         res.json(trains);
 
     } catch (error) {
-        console.log('Train Search Error:', error.message);
-        res.status(500).json({
-            message: 'Error searching trains'
-        });
-    }
+    console.error('TRAIN SEARCH FULL ERROR:', error);
+
+    res.status(500).json({
+        message: 'Error searching trains',
+        error: error.message,
+        code: error.code,
+        sqlMessage: error.sqlMessage
+    });
+}
 });
 
 

@@ -1,0 +1,63 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PNR Status - Railway Reservation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <h1>🚆 Railway Reservation System</h1>
+    <p>Check Your Train Ticket Status</p>
+</header>
+
+<nav>
+    <a href="index.html">Home</a>
+    <a href="search.html">Search Trains</a>
+    <a href="pnr.html">PNR Status</a>
+    <a href="login.html">Login</a>
+    <a href="mybookings.html">My Bookings</a>
+</nav>
+
+<main>
+    <section class="booking-box">
+        <h2>Check PNR Status</h2>
+
+        <form id="pnrForm">
+            <label>Enter PNR Number</label>
+            <input type="text" id="pnrNumber"
+                   placeholder="Enter PNR Number"
+                   required>
+            <button type="submit">Check Status</button>
+        </form>
+
+        <div id="pnrResult"></div>
+    </section>
+
+    <section class="booking-box">
+        <h2>Cancel Train Ticket</h2>
+
+        <form id="cancelForm">
+            <label>Enter PNR Number</label>
+            <input type="text" id="cancelPnr"
+                   placeholder="Enter PNR Number"
+                   required>
+            <button type="submit">Cancel Ticket</button>
+        </form>
+
+        <div id="cancelMessage"></div>
+    </section>
+</main>
+
+<footer>
+    <p>Developed by Abhinav & Vibhor | MCA Project</p>
+</footer>
+
+<script src="pnr.js"></script>
+</body>
+</html>
+
